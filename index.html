@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mission Control Fusion</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #f3f7f7;
+      --ink: #102026;
+      --muted: #5b6b72;
+      --card: rgba(255, 255, 255, 0.82);
+      --border: rgba(16, 32, 38, 0.12);
+      --shadow: 0 14px 40px rgba(16, 32, 38, 0.12);
+      --accent: #0d9488;
+      --accent-2: #f97316;
+      --ok: #16a34a;
+      --warn: #d97706;
+      --bad: #dc2626;
+      --radius: 16px;
+      --sidebar-width: 220px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Outfit', 'Noto Sans SC', sans-serif;
+      color: var(--ink);
+      background: linear-gradient(180deg, #f5f8f9 0%, #eef3f4 100%);
+      min-height: 100vh;
+    }
+
+    .layout {
+      display: flex;
+      min-height: 100vh;
+    }
+
+    /* 侧边栏 */
+    .sidebar {
+      width: var(--sidebar-width);
+      background: linear-gradient(180deg, #0f172a 0%, #1e293b 100%);
+      color: #fff;
+      padding: 24px 16px;
+      display: flex;
+      flex-direction: column;
+      position: fixed;
+      height: 100vh;
+      left: 0;
+      top: 0;
+      z-index: 100;
+    }
+
+    .sidebar-header {
+      padding: 0 8px 24px;
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+      margin-bottom: 24px;
+    }
+
+    .sidebar-header h1 {
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+    }
+
+    .sidebar-header p {
+      font-size: 12px;
+      opacity: 0.7;
+      margin-top: 4px;
+    }
+
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 16px;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      margin-bottom: 4px;
+      font-size: 14px;
+      color: rgba(255,255,255,0.8);
+    }
+
+    .nav-item:hover {
+      background: rgba(255,255,255,0.1);
+      color: #fff;
+    }
+
+    .nav-item.active {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .nav-item .icon {
+      font-size: 18px;
+      width: 24px;
+      text-align: center;
+    }
+
+    .nav-item .badge {
+      margin-left: auto;
+      background: var(--warn);
+      color: #fff;
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 10px;
+      font-weight: 600;
+    }
+
+    .nav-item .badge.ok { background: var(--ok); }
+    .nav-item .badge.bad { background: var(--bad); }
+
+    /* 主内容区 */
+    .main {
+      flex: 1;
+      margin-left: var(--sidebar-width);
+      padding: 24px;
+    }
+
+    /* 顶部统计 */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .stat-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: var(--shadow);
+      transition: transform 0.2s ease;
+    }
+
+    .stat-card:hover {
+      transform: translateY(-2px);
+    }
+
+    .stat-card .label {
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    .stat-card .value {
+      font-size: 32px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .stat-card .value.ok { color: var(--ok); }
+    .stat-card .value.warn { color: var(--warn); }
+    .stat-card .value.bad { color: var(--bad); }
+    .stat-card .value.accent { color: var(--accent); }
+
+    /* 内容区域 */
+    .panel {
+      display: none;
+      animation: fadeIn 0.28s ease;
+    }
+
+    .panel.active { display: block; }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: var(--shadow);
+      margin-bottom: 16px;
+    }
+
+    .card .label {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--ink);
+      margin-bottom: 16px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    /* 列表 */
+    .list-item {
+      display: flex;
+      align-items: center;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .list-item:last-child { border-bottom: none; }
+
+    .list-item .emoji { font-size: 24px; margin-right: 12px; }
+
+    .list-item .info { flex: 1; }
+
+    .list-item .name {
+      font-weight: 600;
+      font-size: 14px;
+    }
+
+    .list-item .desc {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .list-item .status {
+      font-size: 12px;
+      padding: 4px 12px;
+      border-radius: 20px;
+      background: rgba(22, 163, 74, 0.1);
+      color: var(--ok);
+    }
+
+    .list-item .status.idle {
+      background: rgba(107, 114, 128, 0.1);
+      color: var(--muted);
+    }
+
+    /* 徽章 */
+    .chip {
+      display: inline-block;
+      padding: 6px 14px;
+      border-radius: 20px;
+      font-size: 13px;
+      cursor: pointer;
+      background: var(--bg);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      margin-right: 8px;
+      margin-bottom: 8px;
+    }
+
+    .chip.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+
+    /* 表格 */
+    table { width: 100%; border-collapse: collapse; }
+    th { text-align: left; padding: 12px; font-size: 12px; color: var(--muted); border-bottom: 1px solid var(--border); }
+    td { padding: 14px 12px; font-size: 14px; border-bottom: 1px solid var(--border); }
+    tr:hover td { background: rgba(13, 148, 136, 0.05); }
+
+    .btn {
+      padding: 8px 16px;
+      border-radius: 8px;
+      font-size: 13px;
+      cursor: pointer;
+      border: none;
+      font-weight: 500;
+    }
+
+    .btn-approve { background: var(--ok); color: #fff; }
+    .btn-reject { background: var(--bad); color: #fff; }
+    .btn:hover { opacity: 0.9; }
+
+    /* 响应式 */
+    @media (max-width: 768px) {
+      .sidebar { width: 60px; padding: 16px 8px; }
+      .sidebar-header h1 { display: none; }
+      .sidebar-header p { display: none; }
+      .nav-item span:not(.icon):not(.badge) { display: none; }
+      .nav-item .badge { margin-left: 0; }
+      .main { margin-left: 60px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <!-- 侧边栏 -->
+    <nav class="sidebar">
+      <div class="sidebar-header">
+        <h1>🚀 Mission Control</h1>
+        <p>螺旋叙事号指挥中心</p>
+      </div>
+      
+      <div class="nav-item active" data-tab="overview">
+        <span class="icon">📊</span>
+        <span>总览</span>
+        <span class="badge" id="nav-pending">3</span>
+      </div>
+      
+      <div class="nav-item" data-tab="tasks">
+        <span class="icon">📋</span>
+        <span>任务</span>
+        <span class="badge ok" id="nav-tasks">5</span>
+      </div>
+      
+      <div class="nav-item" data-tab="approval">
+        <span class="icon">✅</span>
+        <span>审批</span>
+        <span class="badge" id="nav-approval">3</span>
+      </div>
+      
+      <div class="nav-item" data-tab="agents">
+        <span class="icon">🤖</span>
+        <span>Agents</span>
+      </div>
+      
+      <div class="nav-item" data-tab="timeline">
+        <span class="icon">📅</span>
+        <span>时间线</span>
+      </div>
+      
+      <div class="nav-item" data-tab="content">
+        <span class="icon">📝</span>
+        <span>内容</span>
+      </div>
+      
+      <div class="nav-item" data-tab="system">
+        <span class="icon">⚙️</span>
+        <span>系统</span>
+      </div>
+    </nav>
+
+    <!-- 主内容区 -->
+    <main class="main">
+      <!-- 总览面板 -->
+      <section id="panel-overview" class="panel active">
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="label">🤖 Agents</div>
+            <div class="value" id="stat-agents">-</div>
+          </div>
+          <div class="stat-card">
+            <div class="label">📦 Skills</div>
+            <div class="value accent" id="stat-skills">-</div>
+          </div>
+          <div class="stat-card">
+            <div class="label">⏳ 待审批</div>
+            <div class="value warn" id="stat-pending">-</div>
+          </div>
+          <div class="stat-card">
+            <div class="label">✅ 已通过</div>
+            <div class="value ok" id="stat-approved">-</div>
+          </div>
+          <div class="stat-card">
+            <div class="label">🔄 进行中</div>
+            <div class="value" id="stat-progress">-</div>
+          </div>
+          <div class="stat-card">
+            <div class="label">🎯 里程碑</div>
+            <div class="value" id="stat-milestones">-</div>
+          </div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+          <div class="card">
+            <div class="label">🤖 Agents 状态</div>
+            <div id="agents-overview"></div>
+          </div>
+          <div class="card">
+            <div class="label">📋 待审批文档</div>
+            <div id="pending-docs"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 任务面板 -->
+      <section id="panel-tasks" class="panel">
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="label">活跃任务</div>
+            <div class="value ok" id="task-active">-</div>
+          </div>
+          <div class="stat-card">
+            <div class="label">空闲Agent</div>
+            <div class="value" id="task-idle">-</div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="label">当前任务</div>
+          <div id="task-list"></div>
+        </div>
+      </section>
+
+      <!-- 审批面板 -->
+      <section id="panel-approval" class="panel">
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="label">待审批</div>
+            <div class="value warn" id="approval-pending">-</div>
+          </div>
+          <div class="stat-card">
+            <div class="label">已通过</div>
+            <div class="value ok" id="approval-approved">-</div>
+          </div>
+          <div class="stat-card">
+            <div class="label">进行中</div>
+            <div class="value" id="approval-progress">-</div>
+          </div>
+          <div class="stat-card">
+            <div class="label">已驳回</div>
+            <div class="value bad" id="approval-rejected">-</div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="label">审批列表</div>
+          <div id="approval-list"></div>
+        </div>
+      </section>
+
+      <!-- Agents面板 -->
+      <section id="panel-agents" class="panel">
+        <div class="card">
+          <div class="label">所有 Agents</div>
+          <div id="agents-list"></div>
+        </div>
+      </section>
+
+      <!-- 时间线面板 -->
+      <section id="panel-timeline" class="panel">
+        <div class="card">
+          <div class="label">执行时间线</div>
+          <div id="timeline-list"></div>
+        </div>
+      </section>
+
+      <!-- 内容面板 -->
+      <section id="panel-content" class="panel">
+        <div class="card">
+          <div class="label">内容生产</div>
+          <div id="content-list"></div>
+        </div>
+      </section>
+
+      <!-- 系统面板 -->
+      <section id="panel-system" class="panel">
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="label">Gateway状态</div>
+            <div class="value ok" id="system-gateway">-</div>
+          </div>
+          <div class="stat-card">
+            <div class="label">运行时间</div>
+            <div class="value" id="system-uptime">-</div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const API = '';
+    let state = {
+      agents: [],
+      approvalDocs: [],
+      approvalStats: {},
+      timeline: []
+    };
+
+    // 导航
+    document.querySelectorAll('.nav-item').forEach(item => {
+      item.addEventListener('click', () => {
+        document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active'));
+        document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+        item.classList.add('active');
+        document.getElementById('panel-' + item.dataset.tab).classList.add('active');
+      });
+    });
+
+    // API请求
+    async function fetchJson(url) {
+      try {
+        const res = await fetch(API + url);
+        return await res.json();
+      } catch { return null; }
+    }
+
+    // 加载数据
+    async function loadData() {
+      // Agents
+      const agents = await fetchJson('/api/agents');
+      if (agents) {
+        state.agents = agents;
+        document.getElementById('stat-agents').textContent = agents.length;
+        
+        const skillsCount = agents.reduce((sum, a) => sum + (a.skills?.length || 0), 0);
+        document.getElementById('stat-skills').textContent = skillsCount;
+        
+        const idle = agents.filter(a => a.status === 'idle').length;
+        document.getElementById('task-idle').textContent = idle;
+        document.getElementById('task-active').textContent = agents.length - idle;
+        document.getElementById('nav-tasks').textContent = agents.length - idle;
+        
+        renderAgentsOverview(agents);
+        renderAgentsList(agents);
+      }
+
+      // 审批
+      const approvalStats = await fetchJson('/api/approval/stats');
+      if (approvalStats) {
+        state.approvalStats = approvalStats;
+        document.getElementById('stat-pending').textContent = approvalStats.pending || 0;
+        document.getElementById('stat-approved').textContent = approvalStats.approved || 0;
+        document.getElementById('stat-progress').textContent = approvalStats.in_progress || 0;
+        document.getElementById('stat-rejected').textContent = approvalStats.rejected || 0;
+        
+        document.getElementById('approval-pending').textContent = approvalStats.pending || 0;
+        document.getElementById('approval-approved').textContent = approvalStats.approved || 0;
+        document.getElementById('approval-progress').textContent = approvalStats.in_progress || 0;
+        document.getElementById('approval-rejected').textContent = approvalStats.rejected || 0;
+        
+        document.getElementById('nav-pending').textContent = approvalStats.pending || 0;
+        document.getElementById('nav-approval').textContent = approvalStats.pending || 0;
+      }
+
+      const approvalDocs = await fetchJson('/api/approval/documents?status=all');
+      if (approvalDocs) {
+        state.approvalDocs = approvalDocs;
+        renderPendingDocs(approvalDocs.filter(d => d.status === 'pending'));
+        renderApprovalList(approvalDocs);
+      }
+
+      // 里程碑
+      const milestones = await fetchJson('/api/approval/milestones');
+      if (milestones) {
+        const completed = milestones.filter(m => m.completed == 1).length;
+        document.getElementById('stat-milestones').textContent = `${completed}/${milestones.length}`;
+      }
+
+      // 时间线
+      const timeline = await fetchJson('/api/timeline');
+      if (timeline) {
+        state.timeline = timeline;
+        renderTimeline(timeline);
+      }
+
+      // 系统
+      const health = await fetchJson('/api/health');
+      if (health) {
+        document.getElementById('system-gateway').textContent = health.gateway || 'unknown';
+        const uptime = Math.floor(health.uptime || 0);
+        const hours = Math.floor(uptime / 3600);
+        document.getElementById('system-uptime').textContent = hours + 'h';
+      }
+    }
+
+    // 渲染函数
+    function renderAgentsOverview(agents) {
+      const html = agents.slice(0, 5).map(a => `
+        <div class="list-item">
+          <span class="emoji">${a.emoji}</span>
+          <div class="info">
+            <div class="name">${a.name}</div>
+            <div class="desc">${a.desc}</div>
+          </div>
+          <span class="status ${a.status}">${a.status === 'idle' ? '空闲' : '工作中'}</span>
+        </div>
+      `).join('');
+      document.getElementById('agents-overview').innerHTML = html || '暂无数据';
+    }
+
+    function renderPendingDocs(docs) {
+      const html = docs.slice(0, 5).map(d => `
+        <div class="list-item">
+          <div class="info">
+            <div class="name">${d.title}</div>
+            <div class="desc">${d.author_name} · ${d.submit_time?.split('T')[0]}</div>
+          </div>
+          <button class="btn btn-approve" onclick="approveDoc(${d.id})">通过</button>
+        </div>
+      `).join('');
+      document.getElementById('pending-docs').innerHTML = html || '暂无待审批';
+    }
+
+    function renderApprovalList(docs) {
+      const statusMap = { pending: '待审批', approved: '已通过', in_progress: '进行中', rejected: '已驳回' };
+      const html = docs.slice(0, 10).map(d => `
+        <div class="list-item">
+          <div class="info">
+            <div class="name">${d.title}</div>
+            <div class="desc">${d.author_name} · ${d.submit_time?.split('T')[0]}</div>
+          </div>
+          <span class="chip">${statusMap[d.status] || d.status}</span>
+        </div>
+      `).join('');
+      document.getElementById('approval-list').innerHTML = html || '暂无数据';
+    }
+
+    function renderAgentsList(agents) {
+      const html = agents.map(a => `
+        <div class="list-item">
+          <span class="emoji">${a.emoji}</span>
+          <div class="info">
+            <div class="name">${a.name}</div>
+            <div class="desc">${a.desc} · ${a.skills?.length || 0} Skills</div>
+          </div>
+          <span class="status ${a.status}">${a.status === 'idle' ? '空闲' : '工作中'}</span>
+        </div>
+      `).join('');
+      document.getElementById('agents-list').innerHTML = html;
+    }
+
+    function renderTimeline(timeline) {
+      const html = timeline.slice(0, 10).map(t => `
+        <div class="list-item">
+          <div class="info">
+            <div class="name">${t.name}</div>
+            <div class="desc">${t.time} · ${t.duration}</div>
+          </div>
+          <span class="status ok">${t.status}</span>
+        </div>
+      `).join('');
+      document.getElementById('timeline-list').innerHTML = html || '暂无数据';
+    }
+
+    // 审批操作
+    async function approveDoc(id) {
+      if (!confirm('确定通过此文档吗？')) return;
+      const res = await fetch('/api/approval/documents/' + id + '/approve', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({action: 'approve', comment: '审批通过', userId: 1})
+      });
+      if (res.ok) {
+        alert('已通过');
+        loadData();
+      }
+    }
+
+    // 初始化
+    loadData();
+    setInterval(loadData, 30000);
+  </script>
+</body>
+</html>
