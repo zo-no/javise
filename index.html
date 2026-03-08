@@ -526,7 +526,7 @@
 
       // 里程碑
       const milestones = await fetchJson('/api/approval/milestones');
-      if (milestones) {
+      if (milestones && milestones.length) {
         const completed = milestones.filter(m => m.completed == 1).length;
         document.getElementById('stat-milestones').textContent = `${completed}/${milestones.length}`;
       }
